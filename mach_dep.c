@@ -1,0 +1,467 @@
+/*
+ * Various installation dependent routines
+ *
+ * @(#)mach_dep.c	4.37 (Berkeley) 05/23/83
+ *
+ * Rogue: Exploring the Dungeons of Doom
+ * Copyright (C) 1980-1983, 1985, 1999 Michael Toy, Ken Arnold and Glenn Wichman
+ * All rights reserved.
+ *
+ * See the file LICENSE.TXT for full copyright and licensing information.
+ */
+
+/*
+ * The various tuneable defines are:
+ *
+ *	SCOREFILE	Where/if the score file should live.
+ *	ALLSCORES	Score file is top ten scores, not top ten
+ *			players.  This is only useful when only a few
+ *			people will be playing; otherwise the score file
+ *			gets hogged by just a few people.
+ *	NUMSCORES	Number of scores in the score file (default 10).
+ *	MAXLOAD		What (if any) the maximum load average should be
+ *			when people are playing.  Since it is divided
+ *			by 10, to specify a load limit of 4.0, MAXLOAD
+ *			should be "40".	 If defined, then
+ *      LOADAV		Should it use it's own routine to get
+ *		        the load average?
+ *      NAMELIST	If so, where does the system namelist
+ *		        hide?
+ *	MAXUSERS	What (if any) the maximum user count should be
+ *	                when people are playing.  If defined, then
+ *      UCOUNT		Should it use it's own routine to count
+ *		        users?
+ *      UTMP		If so, where does the user list hide?
+ *	CHECKTIME	How often/if it should check during the game
+ *			for high load average.
+ */
+
+#include <stdio.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <limits.h>
+#include <string.h>
+#include <errno.h>
+#include <curses.h>
+#include "rogue.h"
+
+# ifndef NUMSCORES
+#	define	NUMSCORES	10
+# endif
+
+const int numscores = NUMSCORES;
+
+#ifdef ALLSCORES
+const int allscore = TRUE;
+#else  /* ALLSCORES */
+const int allscore = FALSE;
+#endif /* ALLSCORES */
+
+/* Local tty state belongs to the installation-dependent layer. */
+static int got_ltc = FALSE;
+static int orig_dsusp;
+
+#ifdef CHECKTIME
+static int num_checks = 0;		/* times we've gone over in checkout() */
+#endif /* CHECKTIME */
+
+#if defined(MAXLOAD) || defined(MAXUSERS) || defined(CHECKTIME)
+static int too_much(void);
+static int author(void);
+#endif
+#ifdef UCOUNT
+static int ucount(void);
+#endif
+#ifdef CHECKTIME
+static void chmsg(const char *text);
+#endif
+
+/*
+ * init_check:
+ *	Check out too see if it is proper to play the game now
+ */
+
+void
+init_check(void)
+{
+#if defined(MAXLOAD) || defined(MAXUSERS)
+    if (too_much())
+    {
+	printf("Sorry, %s, but the system is too loaded now.\n", whoami);
+	printf("Try again later.  Meanwhile, why not enjoy a%s %s?\n",
+	    vowelstr(fruit), fruit);
+	if (author())
+	    printf("However, since you're a good guy, it's up to you\n");
+	else
+	    exit(1);
+    }
+#endif
+}
+
+/*
+ * open_score:
+ *	Open up the score file for future use
+ */
+
+void
+open_score(void)
+{
+#ifdef SCOREFILE
+    char *scorefile = SCOREFILE;
+
+    FILE *psf;
+    static char psfbuf[256];
+    int i;
+
+    if ((psf = fopen("lan.cfg", "r")) != NULL) {
+	fgets(psfbuf, 256-2, psf);
+	fclose(psf);
+	for (i = strlen(psfbuf); ; i--) {
+	    if (psfbuf[i] < ' ')
+		psfbuf[i] = '\0';
+	    else
+		break;
+	}
+	jrogue_strlcat(psfbuf, SCOREFILE, sizeof psfbuf);
+	scorefile = psfbuf;
+    }
+#ifdef __CYGWIN__
+    cygwin_conv_to_posix_path(scorefile, scorefile);
+#endif
+
+
+     /* 
+      * We drop setgid privileges after opening the score file, so subsequent 
+      * open()'s will fail.  Just reuse the earlier filehandle. 
+      */
+
+    if (scoreboard != NULL) { 
+        rewind(scoreboard); 
+        return; 
+    } 
+
+    {
+        int created = 0;
+
+        /*
+         * Open without truncating an existing scoreboard.  Exclusive first
+         * creation also prevents simultaneous first runs from racing.
+         */
+        scoreboard = md_score_open(scorefile, &created);
+        if (scoreboard != NULL && created)
+            md_chmod(scorefile, 0664);
+    }
+
+    if (scoreboard == NULL) {
+         fprintf(stderr, "Could not open %s for writing: %s\n", scorefile, strerror(errno));
+         fflush(stderr);
+    }
+#else
+    scoreboard = NULL;
+#endif
+}
+
+/*
+ * getltchars:
+ *	Get the local tty chars for later use
+ */
+
+void
+getltchars(void)
+{
+    got_ltc = TRUE;
+    orig_dsusp = md_dsuspchar();
+    md_setdsuspchar( md_suspchar() );
+}
+
+/*
+ * setup:
+ *	Get starting setup for all games
+ */
+
+void
+setup(void)
+{
+#ifdef DUMP
+    md_onsignal_autosave();
+#else
+    md_onsignal_default();
+#endif
+
+#ifdef CHECKTIME
+    md_start_checkout_timer(CHECKTIME*60);
+    num_checks = 0;
+#endif
+
+    raw();				/* Raw mode */
+    noecho();				/* Echo off */
+    keypad(stdscr,1);
+    getltchars();			/* get the local tty chars */
+}
+
+/* 
+ * resetltchars: 
+ *      Reset the local tty chars to original values. 
+ */ 
+void 
+resetltchars(void) 
+{ 
+    if (got_ltc) {
+        md_setdsuspchar(orig_dsusp);
+    } 
+} 
+  
+/* 
+ * playltchars: 
+ *      Set local tty chars to the values we use when playing. 
+ */ 
+void 
+playltchars(void) 
+{ 
+    if (got_ltc) { 
+        md_setdsuspchar( md_suspchar() );
+    } 
+} 
+
+/*
+ * start_score:
+ *	Start the scoring sequence
+ */
+
+void
+start_score(void)
+{
+#ifdef CHECKTIME
+    md_stop_checkout_timer();
+#endif
+}
+
+/* 	 	 
+ * is_symlink: 	 	 
+ *      See if the file has a symbolic link 	 	 
+  */ 	 	 
+int	 	 
+is_symlink(const char *sp)
+{ 	 	 
+#ifdef S_IFLNK 	 	 
+    struct stat sbuf2; 	 	 
+ 	 	 
+    if (lstat(sp, &sbuf2) < 0) 	 	 
+        return FALSE; 	 	 
+    else 	 	 
+        return ((sbuf2.st_mode & S_IFMT) != S_IFREG); 	 	 
+#else
+	NOOP(sp);
+    return FALSE; 	 	 
+#endif 
+} 
+
+#if defined(MAXLOAD) || defined(MAXUSERS) || defined(CHECKTIME)
+/*
+ * too_much:
+ *	See if the system is being used too much for this game
+ */
+static int
+too_much(void)
+{
+#ifdef MAXLOAD
+    double avec[3];
+#endif
+
+#ifdef MAXLOAD
+    md_loadav(avec);
+    if (avec[1] > (MAXLOAD / 10.0))
+	return TRUE;
+#endif
+#ifdef MAXUSERS
+    if (ucount() > MAXUSERS)
+	return TRUE;
+#endif
+    return FALSE;
+}
+
+/*
+ * author:
+ *	See if a user is an author of the program
+ */
+static int
+author(void)
+{
+#ifdef MASTER
+    if (wizard)
+	return TRUE;
+#endif
+    switch (md_getuid())
+    {
+	case -1:
+	    return TRUE;
+	default:
+	    return FALSE;
+    }
+}
+#endif
+
+#ifdef CHECKTIME
+/*
+ * checkout:
+ *	Check each CHECKTIME seconds to see if the load is too high
+ */
+
+void
+checkout(int sig)
+{
+    (void)sig;
+    char warning[128];
+    int checktime;
+
+    if (too_much())
+    {
+	if (author())
+	{
+	    num_checks = 1;
+	    chmsg("The load is rather high, O exaulted one");
+	}
+	else if (num_checks++ == 3)
+	    fatal("Sorry.  You took too long.  You are dead\n");
+	checktime = (CHECKTIME * 60) / num_checks;
+	switch (num_checks)
+	{
+	    case 1:
+		snprintf(warning, sizeof warning,
+		         "The load is too high to be playing.  Please leave in %0.1f minutes",
+		         (double)checktime / 60.0);
+		break;
+	    case 2:
+		snprintf(warning, sizeof warning,
+		         "Please save your game.  You have %0.1f minutes",
+		         (double)checktime / 60.0);
+		break;
+	    default:
+		snprintf(warning, sizeof warning,
+		         "Last warning.  You have %0.1f minutes to leave",
+		         (double)checktime / 60.0);
+		break;
+	}
+	chmsg(warning);
+    }
+    else
+    {
+	if (num_checks)
+	{
+	    num_checks = 0;
+	    chmsg("The load has dropped back down.  You have a reprieve");
+	}
+	checktime = (CHECKTIME * 60);
+    }
+
+	md_start_checkout_timer(checktime);
+}
+
+/*
+ * chmsg:
+ *	checkout()'s version of msg.  If we are in the middle of a
+ *	shell, do a printf instead of a msg to a the refresh.
+ */
+static void
+chmsg(const char *text)
+{
+    if (!in_shell)
+	msg("%s", text);
+    else
+    {
+	printf("%s\n", text);
+	fflush(stdout);
+    }
+}
+#endif
+
+#ifdef UCOUNT
+/*
+ * ucount:
+ *	count number of users on the system
+ */
+#include <utmp.h>
+
+static struct utmp buf;
+
+static int
+ucount(void)
+{
+    struct utmp *up;
+    FILE *utmp;
+    int count;
+
+    if ((utmp = fopen(UTMP, "r")) == NULL)
+	return 0;
+
+    up = &buf;
+    count = 0;
+
+    while (fread(up, 1, sizeof (*up), utmp) > 0)
+	if (buf.ut_name[0] != '\0')
+	    count++;
+    fclose(utmp);
+    return count;
+}
+#endif
+
+/*
+ * lock_sc:
+ * Lock the open scoreboard itself.  The OS lock covers the complete
+ * read/rank/write transaction; no separate .lck file is needed.
+ */
+int
+lock_sc(void)
+{
+#ifdef SCOREFILE
+    int saved_errno;
+
+    if (md_score_lock_acquire(scoreboard, 5000))
+    {
+        /*
+         * Another process may have updated the file since stdio last read it.
+         * A real seek invalidates stale buffered input before rd_score().
+         */
+        if (fseek(scoreboard, 0L, SEEK_END) == 0 &&
+            fseek(scoreboard, 0L, SEEK_SET) == 0)
+            return TRUE;
+
+        saved_errno = errno ? errno : EIO;
+        md_score_lock_release();
+        errno = saved_errno;
+    }
+
+    fprintf(stderr, "%s: %s (%s)\n",
+            JSTR("スコアのロックを取得できませんでした",
+                 "Could not lock score file"),
+            SCOREFILE, strerror(errno));
+    fflush(stderr);
+    return FALSE;
+#else
+    return TRUE;
+#endif
+}
+
+/*
+ * unlock_sc:
+ * Unlock the scoreboard without closing the FILE*.
+ */
+void
+unlock_sc(void)
+{
+#ifdef SCOREFILE
+    md_score_lock_release();
+#endif
+}
+
+/*
+ * flush_type:
+ *	Flush typeahead for traps, etc.
+ */
+
+void
+flush_type(void)
+{
+    flushinp();
+}

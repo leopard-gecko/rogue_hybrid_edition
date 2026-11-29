@@ -1,0 +1,113 @@
+# Rogue Hybrid Edition has one edition only.  Do not build an _original binary.
+name: Build Rogue Hybrid Edition 108
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: ubuntu-24.04-arm, name: linux-arm64 }
+          - { os: macos-15-intel, name: macos-intel }
+          - { os: macos-15, name: macos-arm64 }
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libncurses-dev
+
+      - name: Build Hybrid Edition
+        run: |
+          make PROGRAM=roguehe SAVEFILE=roguehe.save SCOREFILE=roguehe.scr
+          test -x roguehe
+          mkdir -p dist
+          cp roguehe LICENSE.TXT README_ja.txt README_en.txt dist/
+
+      - name: Upload Unix build
+        uses: actions/upload-artifact@v6
+        with:
+          name: roguehe-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows UCRT64 distribution
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Configure checkout line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v6
+
+      - name: Set up MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            zip
+            unzip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-pdcurses
+
+      - name: Build single-EXE Windows distribution
+        run: |
+          set -eu
+          make check-tools
+          make dist.win
+          test -s rogue_hybrid_edition_108_win.zip
+          unzip -tq rogue_hybrid_edition_108_win.zip
+
+      # upload-artifact creates a ZIP of its own. Upload the extracted
+      # release folder (NOT the output of make dist.win) to avoid nested ZIPs.
+      - name: Verify and stage Windows release
+        run: |
+          set -eu
+          mkdir -p dist
+          unzip -q rogue_hybrid_edition_108_win.zip -d dist
+          package='dist/Rogue Hybrid Edition'
+          test -d "$package"
+          for filename in roguehe.exe README_ja.txt README_en.txt \
+                          rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html \
+                          LICENSE.TXT; do
+            test -s "$package/$filename"
+          done
+          test "$(find dist -type f | wc -l)" -eq 8
+          test "$(find "$package" -maxdepth 1 -type f -name '*.exe' | wc -l)" -eq 1
+          test ! -e "$package/roguehe_original.exe"
+          test -z "$(find dist -type f -iname '*.zip' -print -quit)"
+          objdump -p "$package/roguehe.exe" | grep 'DLL Name:'
+          if objdump -p "$package/roguehe.exe" | grep -Ei 'DLL Name: (msys-2\.0|libpdcurses_vt)\.dll'; then
+            echo 'Windows release unexpectedly depends on MSYS2 or PDCurses DLL' >&2
+            exit 1
+          fi
+
+      - name: Upload Windows distribution without nested ZIP
+        uses: actions/upload-artifact@v6
+        with:
+          name: roguehe-windows-ucrt64
+          path: dist/
+          if-no-files-found: error

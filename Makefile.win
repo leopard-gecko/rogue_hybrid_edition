@@ -1,0 +1,157 @@
+# Rogue Hybrid Edition 108 — MSYS2 UCRT64 / PDCursesMod VT build
+# Run in the MSYS2 UCRT64 shell, using `make` (the top-level Makefile
+# automatically includes this file) or `make -f Makefile.win`.
+# Required: pacman -S --needed make mingw-w64-ucrt-x86_64-gcc \
+#           mingw-w64-ucrt-x86_64-pdcurses
+# `make` and `make original` build the same filename with different defaults.
+# `make PROG=roguehe` or `make PROGRAM=roguehe` changes the executable and
+# default save/score file names. PROGRAM takes precedence over PROG.
+# Direct-launch resizing, Unicode file handling, RGB colors and cursor
+# restoration are included.  `make dist.win` creates one Windows ZIP.
+# GitHub Actions builds this same single-EXE release and uploads the
+# extracted release directory, not a ZIP inside another ZIP.
+
+CC := gcc
+MINGW_PREFIX ?= /ucrt64
+PROG ?=
+PROGRAM ?= $(if $(strip $(PROG)),$(PROG),rogue)
+FILEDIR ?=
+DEFAULT_OPTION_CPPFLAGS ?= -DMODERN_ROGUE_OPTIONS
+DEFAULT_LANGUAGE ?= 0
+EXTRA_CPPFLAGS ?=
+CFLAGS ?= -O2 -g -Wall -Wextra
+LDFLAGS ?=
+
+ifneq ($(origin PDC_BACKEND),undefined)
+$(error PDC_BACKEND is obsolete; Windows builds use PDCursesMod VT)
+endif
+
+ifneq ($(strip $(FILEDIR)),)
+SAVEFILE ?= $(FILEDIR)/$(PROGRAM).save
+SCOREFILE ?= $(FILEDIR)/$(PROGRAM).scr
+else
+SAVEFILE ?= $(PROGRAM).save
+SCOREFILE ?= $(PROGRAM).scr
+endif
+# Keep -D strings together so paths containing spaces can be used.
+shell_quote = '$(subst ','"'"',$(1))'
+USER_CPPFLAGS := $(CPPFLAGS)
+override CPPFLAGS := -DHAVE_CONFIG_H -DPDC_WIDE=1 -DPDC_FORCE_UTF8=1 \
+  -I. -I$(MINGW_PREFIX)/include/pdcurses \
+  -DDEFAULT_SAVEFILE=$(call shell_quote,"$(SAVEFILE)") \
+  -DSCOREFILE=$(call shell_quote,"$(SCOREFILE)") \
+  -DDEFAULT_LANGUAGE=$(DEFAULT_LANGUAGE) $(DEFAULT_OPTION_CPPFLAGS) \
+  $(USER_CPPFLAGS) $(EXTRA_CPPFLAGS)
+ifeq ($(MASTER),1)
+override CPPFLAGS += -DMASTER
+endif
+
+# PDCursesMod VT backend; avoid the legacy Windows console backend.
+LDLIBS := -lpdcurses_vt -lwinmm -luser32 -lgdi32 -lshell32 -lshlwapi -ladvapi32 -lcomdlg32
+
+ROGUE_COMMON_CFILES = jec/color.c jec/unicode_text.c vers.c extern.c armor.c \
+  chase.c command.c daemon.c daemons.c fight.c init.c io.c list.c \
+  jec/language.c mach_dep.c main.c mdport.c misc.c monsters.c move.c \
+  new_level.c options.c pack.c passages.c potions.c rings.c rip.c rooms.c \
+  save.c scrolls.c state.c sticks.c slime.c things.c weapons.c wizard.c xcrypt.c
+ROGUE_WINDOWS_CFILES = windows/rogue_console_bootstrap.c windows/rogue_unicode.c \
+  windows/rogue_launch.c windows/rogue_display.c \
+  windows/rogue_palette.c windows/rogue_files.c
+WIN_OBJS := $(ROGUE_COMMON_CFILES:.c=.win.o) $(ROGUE_WINDOWS_CFILES:.c=.win.o)
+WIN_HDRS := rogue.h extern.h config.h score.h jec/color.h \
+  jec/language.h jec/unicode_text.h windows/rogue_console_bootstrap.h \
+  windows/rogue_unicode.h windows/rogue_launch.h \
+  windows/rogue_display.h windows/rogue_palette.h windows/rogue_files.h
+
+.PHONY: all clean japanese english original master wizard show-config check-tools dist.win dist.src
+all: $(PROGRAM).exe
+
+# Save recompilation settings; prevent stale original/modern object reuse.
+.PHONY: FORCE
+.win-build-settings: FORCE
+	@printf '%s\n' '$(CC)|$(CFLAGS)|$(CPPFLAGS)|$(LDFLAGS)|$(LDLIBS)' > "$@.tmp"
+	@{ old=; \
+	   if test -f "$@"; then IFS= read -r old < "$@" || :; fi; \
+	   IFS= read -r new < "$@.tmp"; \
+	   if test "$$old" = "$$new"; then rm -f "$@.tmp"; \
+	   else mv "$@.tmp" "$@"; fi; }
+
+%.win.o: %.c $(WIN_HDRS) .win-build-settings
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+
+$(PROGRAM).exe: $(WIN_OBJS)
+	$(CC) $(LDFLAGS) -o $@ $(WIN_OBJS) $(LDLIBS)
+
+# Never remove save or score files.
+clean:
+	rm -f $(WIN_OBJS) .win-build-settings .win-build-settings.tmp $(PROGRAM).exe
+
+japanese:
+	$(MAKE) -f Makefile.win clean PROGRAM=$(PROGRAM)
+	$(MAKE) -f Makefile.win all PROGRAM=$(PROGRAM) DEFAULT_LANGUAGE=1
+english:
+	$(MAKE) -f Makefile.win clean PROGRAM=$(PROGRAM)
+	$(MAKE) -f Makefile.win all PROGRAM=$(PROGRAM) DEFAULT_LANGUAGE=2
+original:
+	$(MAKE) -f Makefile.win clean PROGRAM=$(PROGRAM)
+	$(MAKE) -f Makefile.win all PROGRAM=$(PROGRAM) DEFAULT_OPTION_CPPFLAGS= \
+	  DEFAULT_LANGUAGE=$(if $(filter command line,$(origin DEFAULT_LANGUAGE)),$(DEFAULT_LANGUAGE),2) \
+	  EXTRA_CPPFLAGS="$(EXTRA_CPPFLAGS)"
+master:
+	$(MAKE) -f Makefile.win clean PROGRAM=$(PROGRAM)
+	$(MAKE) -f Makefile.win all PROGRAM=$(PROGRAM) MASTER=1
+wizard: master
+show-config:
+	@echo 'Windows MSYS2 UCRT64 / PDCursesMod VT'
+	@echo 'PROGRAM=$(PROGRAM) SAVEFILE=$(SAVEFILE) SCOREFILE=$(SCOREFILE)'
+	@echo 'DEFAULT_LANGUAGE=$(DEFAULT_LANGUAGE) DEFAULT_OPTION_CPPFLAGS=$(DEFAULT_OPTION_CPPFLAGS)'
+check-tools:
+	@test -x "$(MINGW_PREFIX)/bin/gcc.exe" || { echo 'Run from MSYS2 UCRT64 and install mingw-w64-ucrt-x86_64-gcc'; exit 1; }
+	@test -s "$(MINGW_PREFIX)/lib/libpdcurses_vt.a" || { echo 'Install mingw-w64-ucrt-x86_64-pdcurses'; exit 1; }
+
+# Source release is always made using the Unix source manifest.
+# It is portable and does not require a Windows C compiler.
+dist.src:
+	$(MAKE) -f Makefile ROGUE_BUILD=unix dist.src
+
+# Windows binary release (MSYS2 UCRT64 only).  Normal make keeps its usual
+# rogue.exe default; the release names follow the macOS launcher (roguehe).
+# Hybrid Edition has no distinct original edition. The release contains only
+# the modern/default game executable; the optional `make original` target is
+# a manual compile-time options preset, not a distributed second game.
+# Only one ZIP is written, containing exactly one top-level directory.
+WIN_DIST_PROGRAM = $(if $(filter command line,$(origin PROGRAM)),$(PROGRAM),$(if $(filter command line,$(origin PROG)),$(PROG),roguehe))
+WIN_DIST_SAVEFILE = $(WIN_DIST_PROGRAM).save
+WIN_DIST_SCOREFILE = $(WIN_DIST_PROGRAM).scr
+WIN_DIST_DIR := Rogue Hybrid Edition
+WIN_DIST_ZIP = $(if $(filter roguehe,$(WIN_DIST_PROGRAM)),rogue_hybrid_edition_108_win.zip,$(WIN_DIST_PROGRAM)_win.zip)
+
+dist.win:
+	@case '$(WIN_DIST_PROGRAM)' in \
+	  ''|*[!A-Za-z0-9_-]*) echo 'dist.win: PROGRAM/PROG must use A-Z, a-z, 0-9, _ or -.' >&2; exit 1 ;; \
+	esac
+	@if [ '$(MSYSTEM)' != UCRT64 ]; then \
+	  echo 'dist.win: run make dist.win from the MSYS2 UCRT64 shell.' >&2; exit 1; \
+	fi
+	@command -v zip >/dev/null 2>&1 || { \
+	  echo 'dist.win: install zip with pacman -S --needed zip' >&2; exit 1; }
+	$(MAKE) -f Makefile.win clean PROGRAM=$(WIN_DIST_PROGRAM) FILEDIR= MASTER=0
+	$(MAKE) -f Makefile.win all PROGRAM=$(WIN_DIST_PROGRAM) FILEDIR= \
+	  SAVEFILE=$(WIN_DIST_SAVEFILE) SCOREFILE=$(WIN_DIST_SCOREFILE) \
+	  DEFAULT_OPTION_CPPFLAGS=-DMODERN_ROGUE_OPTIONS DEFAULT_LANGUAGE=0 MASTER=0
+	@set -eu; \
+	  stage=$$(mktemp -d); \
+	  trap 'rm -rf "$$stage"' EXIT HUP INT TERM; \
+	  dest="$$stage/$(WIN_DIST_DIR)"; \
+	  mkdir -p "$$dest"; \
+	  cp "$(WIN_DIST_PROGRAM).exe" LICENSE.TXT "$$dest/"; \
+	  cp rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html "$$dest/"; \
+	  for lang in ja en; do \
+	    sed -e 's/@PROGRAM@/$(WIN_DIST_PROGRAM)/g' \
+	        -e 's/@SAVEFILE@/$(WIN_DIST_SAVEFILE)/g' \
+	        -e 's/@SCOREFILE@/$(WIN_DIST_SCOREFILE)/g' \
+	        "windows/README_$$lang.txt" > "$$dest/README_$$lang.txt"; \
+	  done; \
+	  (cd "$$stage" && zip -q -r "$$stage/release.zip" '$(WIN_DIST_DIR)'); \
+	  mv -f "$$stage/release.zip" '$(CURDIR)/$(WIN_DIST_ZIP)'; \
+	  printf 'Created Windows archive: %s/%s\n' '$(CURDIR)' '$(WIN_DIST_ZIP)'
