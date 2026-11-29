@@ -149,9 +149,12 @@ CFILES   = jec/color.c jec/unicode_text.c vers.c extern.c armor.c chase.c comman
            options.c pack.c passages.c potions.c rings.c rip.c \
            rooms.c save.c scrolls.c state.c sticks.c slime.c things.c \
            weapons.c wizard.c xcrypt.c
-DOCS     = README_ja.txt README_en.txt rogue_ja.txt rogue_en.txt \
-           rogue_ja.html rogue_en.html $(MANPAGES)
-AFILES   = Makefile configure config.h rogue.6.en.in rogue.6.ja.in README_ja.txt README_en.txt \
+DOCS     = README.md README_mac_linux_ja.md README_mac_linux_en.md \
+           README_windows_ja.md README_windows_en.md README_ja.txt README_en.txt \
+           rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html $(MANPAGES)
+AFILES   = Makefile configure config.h rogue.6.en.in rogue.6.ja.in \
+           README.md README_mac_linux_ja.md README_mac_linux_en.md \
+           README_windows_ja.md README_windows_en.md README_ja.txt README_en.txt \
            rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html
 # Ship the native build entry point and its platform bootstrap with source archives.
 WINDOWS_SOURCES = windows/rogue_console_bootstrap.c windows/rogue_unicode.c \
@@ -261,6 +264,10 @@ endif
 	    $(MKDIR) $(DESTDIR)$$d; \
 	    $(INSTALL) -m 0644 $(MANPAGE_JA) $(DESTDIR)$$d/$(PROGRAM).6; \
 	done
+	@for f in README.md README_mac_linux_ja.md README_mac_linux_en.md \
+	          README_windows_ja.md README_windows_en.md; do \
+	  $(INSTALL) -m 0644 "$$f" "$(DESTDIR)$(docdir)/$$f"; \
+	done
 	$(INSTALL) -m 0644 README_ja.txt $(DESTDIR)$(docdir)/README_ja.txt
 	$(INSTALL) -m 0644 README_en.txt $(DESTDIR)$(docdir)/README_en.txt
 	$(INSTALL) -m 0644 rogue_ja.txt $(DESTDIR)$(docdir)/rogue_ja.txt
@@ -279,6 +286,10 @@ uninstall:
 	    if [ "$$parent" != "$$d" ]; then \
 	        $(RMDIR) $(DESTDIR)$$parent 2>/dev/null || true; \
 	    fi; \
+	done
+	@for f in README.md README_mac_linux_ja.md README_mac_linux_en.md \
+	          README_windows_ja.md README_windows_en.md; do \
+	  $(RM) "$(DESTDIR)$(docdir)/$$f"; \
 	done
 	-$(RM) $(DESTDIR)$(docdir)/README_ja.txt
 	-$(RM) $(DESTDIR)$(docdir)/README_en.txt

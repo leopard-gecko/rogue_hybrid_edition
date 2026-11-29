@@ -4,6 +4,9 @@ This source tree builds a single executable named "rogue".
 
 The official name of this version is "Rogue Hybrid Edition".
 
+For a short GitHub introduction, see README.md. For platform instructions,
+see README_mac_linux_en.md or README_windows_en.md.
+
 This hybrid is based on Rogue 5.4.5 JEC and incorporates DOS 1.48 scrolls,
 monsters, and screen effects, Rogue 5.2 monster rules, and selected Clone III
 elements such as the score-screen layout.  It retains the UTF-8 Japanese/English

@@ -4,6 +4,9 @@ Rogue Hybrid Edition
 
 この版の正式名称は "Rogue Hybrid Edition" です。
 
+GitHub向けの概要は README.md にまとめています。OS別の案内は
+README_mac_linux_ja.md / README_windows_ja.md を参照してください。
+
 このハイブリッド版は Rogue 5.4.5 JEC を基礎に、DOS 1.48 の巻き物・
 怪物・画面演出、Rogue 5.2 の怪物ルール、Clone III のスコア画面などの
 要素を取り込んだものです。UTF-8 の日本語／英語メッセージ、カラー表示、
