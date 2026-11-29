@@ -4,11 +4,11 @@
 
 Rogueは、1980年頃に誕生した、文字や記号で描かれた迷宮を探索するコンピューターRPGです。プレイヤーは怪物と戦い、さまざまな道具を使いながら、迷宮の奥に隠された「イェンダーの魔除け」を探します。いわゆる「ローグライクゲーム」の元祖です。
 
-**Rogue Hybrid Edition** は、**Rogue 5.4.5 JEC** を基礎として、DOS版Rogue 1.48を参考にした巻き物・水薬・画面演出、Rogue 5.2に由来する怪物ルール、Rogue Clone IIIを参考にした表示機能などを組み合わせた派生版です。原典の特定バージョンをそのまま再現するものではなく、**Hybrid Edition独自のゲーム**です。DOS版Rogue 1.48の原典ソースを直接移植したものではありません。
+**Rogue Hybrid Edition** は、**Rogue 5.4.5 JEC** を基礎として、DOS版Rogue 1.48を参考にした巻き物・水薬・画面演出、Rogue 5.4・Rogue 5.2・DOS版の怪物ルールを選択できるシステム、Rogue Clone IIIを参考にした表示機能など、さまざまなRogueのバージョンを組み合わせた独自の派生版です。
 
 *Rogue is a classic computer RPG dating from around 1980. Players explore character-based dungeons, fight monsters, use items, and seek the Amulet of Yendor. It is the origin of the roguelike genre.*
 
-***Rogue Hybrid Edition** is a derivative built on **Rogue 5.4.5 JEC**, combining scrolls, potions and visual effects modeled on DOS Rogue 1.48, selectable Rogue 5.2-style monster rules, and display ideas from Rogue Clone III. It is a distinct hybrid game, not a faithful reproduction of any one historical version, nor a direct port of the original DOS 1.48 source code.*
+***Rogue Hybrid Edition** is an original derivative based on **Rogue 5.4.5 JEC**, combining elements from various versions of Rogue: scrolls, potions, and visual effects inspired by DOS Rogue 1.48; a system for choosing among Rogue 5.4, Rogue 5.2, and DOS-version monster rules; and display features inspired by Rogue Clone III.*
 
 ## 主な特徴 / Main features
 
@@ -20,8 +20,6 @@ Rogueは、1980年頃に誕生した、文字や記号で描かれた迷宮を�
   *DOS 1.48-inspired curtains, scrolls, thrown-potion effects and a 40-character macro.*
 - Clone III風のスコア表示・メッセージ履歴と、現代の端末に合わせた描画。  
   *Clone III-inspired score display and message history, adapted for modern terminals.*
-- **配布用の実行ファイルは各OSで1本のみ。** 別の「オリジナル版」はありません。  
-  *One distributable executable per platform; no separate “original edition.”*
 
 ## 対応環境とREADME / Platforms and documentation
 

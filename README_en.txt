@@ -106,19 +106,17 @@ packaging details.
     make clean && make
     make dist.win
 
-make dist.win builds a single roguehe.exe and packages it with the bilingual
-guides and license in one Windows ZIP. Hybrid Edition has no separate original
-edition; roguehe_original.exe is neither built nor packaged. The migration-only
-tests have been removed; make check is no longer provided. See WINDOWS.md for
-manual test steps.
+make dist.win builds roguehe.exe and packages it with the bilingual guides
+and license in one Windows ZIP. The migration-only tests have been removed;
+make check is no longer provided. See WINDOWS.md for manual test steps.
 
 GitHub Actions builds
 ---------------------
 
 .github/workflows/build.yml builds Hybrid Edition for Linux (x64/arm64),
 macOS (Intel/Apple Silicon), and Windows (MSYS2 UCRT64). Every platform
-builds one executable, with no separate original edition. The Windows job
-runs make dist.win, verifies the release archive, then uploads its extracted
+builds one executable. The Windows job runs make dist.win, verifies the
+release archive, then uploads its extracted
 Rogue Hybrid Edition directory. GitHub Actions packages that directory once,
 so the downloadable artifact does not contain a second ZIP. CI verifies
 builds and package contents, but not interactive display or cursor behavior.

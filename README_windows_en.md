@@ -1,6 +1,6 @@
 # Rogue Hybrid Edition 108 — Windows
 
-Rogue Hybrid Edition for 64-bit Windows 10 / 11. **The binary distribution contains only `roguehe.exe`**; there is no `roguehe_original.exe`.
+Rogue Hybrid Edition for 64-bit Windows 10 / 11. **The binary distribution contains `roguehe.exe`.**
 
 ## Launch from the binary ZIP
 

@@ -109,8 +109,7 @@ WINDOWS.mdを参照してください。
     make dist.win
 
 make dist.winでは、Hybrid Editionの配布用実行ファイルroguehe.exeを
-1本だけビルドし、配布用ZIPを1つ作成します。Hybrid Editionに
-オリジナル版はなく、roguehe_original.exeは作成・同梱しません。
+1本ビルドし、配布用ZIPを1つ作成します。
 配布ZIPにはWindows用README、LICENSE、日英の案内書を同梱します。
 
 移植中に作成した不具合追跡用テストは撤去しました。現在make checkは

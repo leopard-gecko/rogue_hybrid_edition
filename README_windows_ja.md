@@ -1,6 +1,6 @@
 # Rogue Hybrid Edition 108 — Windows版
 
-Windows 10 / 11（64ビット）向けのRogue Hybrid Editionです。**配布版の実行ファイルは `roguehe.exe` 1本だけ**で、`roguehe_original.exe` はありません。
+Windows 10 / 11（64ビット）向けのRogue Hybrid Editionです。**配布版の実行ファイルは `roguehe.exe` です。**
 
 ## 配布ZIPから起動する
 

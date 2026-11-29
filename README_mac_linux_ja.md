@@ -1,6 +1,6 @@
 # Rogue Hybrid Edition 108 — macOS / Linux版
 
-Rogue Hybrid EditionはRogue 5.4.5 JECを基礎に、DOS版Rogue 1.48の要素、Rogue 5.2風の怪物ルール、Clone III風の表示機能を組み合わせた派生版です。**オリジナル版という別の実行ファイルは配布しません。**
+Rogue Hybrid EditionはRogue 5.4.5 JECを基礎に、DOS版Rogue 1.48の要素、Rogue 5.2風の怪物ルール、Clone III風の表示機能を組み合わせた派生版です。
 
 ## ビルドに必要なもの
 

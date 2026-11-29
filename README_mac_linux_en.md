@@ -1,6 +1,6 @@
 # Rogue Hybrid Edition 108 — macOS / Linux
 
-Rogue Hybrid Edition is a derivative based on Rogue 5.4.5 JEC, combining elements modeled on DOS Rogue 1.48, Rogue 5.2-style monster rules, and selected Clone III-style display features. **There is no separately distributed “original edition.”**
+Rogue Hybrid Edition is a derivative based on Rogue 5.4.5 JEC, combining elements modeled on DOS Rogue 1.48, Rogue 5.2-style monster rules, and selected Clone III-style display features.
 
 ## Requirements
 

@@ -11,7 +11,7 @@ Rogue Hybrid Editionは、Rogue 5.4.5を基礎にDOS 1.48、5.2などの
 
 Windows TerminalまたはConsoleHostで起動できます。ダブルクリック起動では
 80×24文字の画面を使用します。既存のターミナルで起動した場合は端末サイズを
-変更しません。Hybrid Editionに別のオリジナル版はありません。
+変更しません。
 
 ■ 操作の基本
 

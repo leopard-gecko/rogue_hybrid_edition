@@ -24,8 +24,8 @@ make clean && make
 
 通常の `make` は `rogue.exe` を作ります。`make PROGRAM=roguehe` で実行
 ファイル名を指定できます。`make original` は開発者向けに既定オプションを
-切り替えて同一名で再ビルドする互換ターゲットであり、別の「Hybrid原典版」では
-ありません。Windows配布用ZIPにはその設定版を含めません。ビルド後は、
+切り替えて同一名で再ビルドする互換ターゲットです。Windows配布用ZIPには
+通常の既定設定でビルドしたEXEを収録します。ビルド後は、
 ダブルクリックとUCRT64の両方から起動・セーブ・スコア表示を確認してください。
 
 ## 配布ZIPの作成
@@ -42,7 +42,6 @@ make dist.win
 - `LICENSE.TXT`, `rogue_ja.txt`, `rogue_en.txt`, `rogue_ja.html`, `rogue_en.html`
 
 配布用実行ファイルの既定の保存名・スコア名は **`roguehe.save` / `roguehe.scr`** です。
-Hybrid Editionに別のオリジナル版はないため、配布用EXEは1本だけビルドします。
 配布物には開発用ソース・一時テスト・段階別メモ・オブジェクトを含めません。
 ZIPの内側にZIPは入りません。
 
@@ -75,7 +74,7 @@ EXE名・保存名・スコア名・ZIP名を変更できます。配布用で�
 - Windows（windows-2025、MSYS2 UCRT64 / PDCursesMod VT）：
   `make dist.win` で `rogue_hybrid_edition_108_win.zip` を1個作成します。
   そのZIPを展開した `Rogue Hybrid Edition` フォルダをArtifactとして保存します。
-  `roguehe.exe` は1本だけで、`roguehe_original.exe` は作成しません。
+  `roguehe.exe` を1本収録します.
 
 GitHub ActionsのArtifact自体がZIPになるため、`make dist.win` で作成した
 ZIPをそのままArtifactへアップロードすると二重ZIPになります。

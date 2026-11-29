@@ -116,9 +116,8 @@ dist.src:
 
 # Windows binary release (MSYS2 UCRT64 only).  Normal make keeps its usual
 # rogue.exe default; the release names follow the macOS launcher (roguehe).
-# Hybrid Edition has no distinct original edition. The release contains only
-# the modern/default game executable; the optional `make original` target is
-# a manual compile-time options preset, not a distributed second game.
+# The release contains only the standard game executable.  The optional
+# `make original` target is a manual compile-time options preset.
 # Only one ZIP is written, containing exactly one top-level directory.
 WIN_DIST_PROGRAM = $(if $(filter command line,$(origin PROGRAM)),$(PROGRAM),$(if $(filter command line,$(origin PROG)),$(PROG),roguehe))
 WIN_DIST_SAVEFILE = $(WIN_DIST_PROGRAM).save

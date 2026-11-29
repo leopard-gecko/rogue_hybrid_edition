@@ -11,7 +11,7 @@ STARTING THE GAME
 
 Double-click the executable to launch a Windows Terminal / ConsoleHost
 session sized for an 80x24 dungeon. Running from an existing terminal will not
-resize that terminal. Hybrid Edition has no separate original edition.
+resize that terminal.
 
 BASIC KEYS
 
