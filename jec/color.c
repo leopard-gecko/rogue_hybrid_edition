@@ -407,11 +407,14 @@ refresh2(void)
 
     apply_color_background();
     jrogue_set_normal_attr();
-    /* Preserve the entire character, including Japanese Unicode scalars
-     * on PDC_WIDE and high UTF-8 bytes on narrow curses.  The old 0x7f
-     * mask turned, for example, U+3084 into control character ^D. */
-    for (i = 0; i < NUMCOLS; i++)
-        mvaddch(0, i, mvinch(0, i) & A_CHARTEXT);
+    /* Recolor the message line without reading and rewriting its glyphs.
+     * mvinch() only returns the character part of a curses cell, not a
+     * complete UTF-8 / wide-character cluster.  The old per-cell mvaddch()
+     * loop corrupted Japanese text after restoring a colored save (and when
+     * switching color mode).  mvchgat() preserves the existing text while
+     * changing only its attributes. */
+    (void) mvchgat(0, 0, NUMCOLS, A_NORMAL,
+                   color_mode2 ? JROGUE_PAIR_NORMAL : 0, NULL);
     for (i = 0; i < NUMCOLS; i++)
 	for (j = 1; j < STATLINE; j++)
 	    mvaddch2(j, i, jrogue_mvinch_char(j, i));
