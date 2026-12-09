@@ -1,9 +1,12 @@
-# Rogue Hybrid Edition has one edition only.  Do not build an _original binary.
+# Common build jobs are shared with Prepare release so the published assets
+# are built from the exact commit selected and tested in that workflow.
 name: Build Rogue Hybrid Edition 108
 
 on:
   push:
     branches: [main]
+    tags:
+      - 'v[0-9][0-9][0-9]'
   pull_request:
   workflow_dispatch:
 
@@ -11,103 +14,133 @@ permissions:
   contents: read
 
 jobs:
-  unix:
-    name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-24.04, name: linux-x64 }
-          - { os: ubuntu-24.04-arm, name: linux-arm64 }
-          - { os: macos-15-intel, name: macos-intel }
-          - { os: macos-15, name: macos-arm64 }
+  build:
+    uses: ./.github/workflows/build-core.yml
+    permissions:
+      contents: read
 
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: roguehe-release-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v6
-
-      - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libncurses-dev
-
-      - name: Build Hybrid Edition
-        run: |
-          make PROGRAM=roguehe SAVEFILE=roguehe.save SCOREFILE=roguehe.scr
-          test -x roguehe
-          mkdir -p dist
-          cp roguehe LICENSE.TXT README_ja.txt README_en.txt dist/
-
-      - name: Upload Unix build
-        uses: actions/upload-artifact@v6
+      - name: Checkout Homebrew Formula template
+        uses: actions/checkout@v6
         with:
-          name: roguehe-${{ matrix.name }}
-          path: dist/
-          if-no-files-found: error
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-  windows:
-    name: Build Windows UCRT64 distribution
-    runs-on: windows-2025
-    defaults:
-      run:
-        shell: msys2 {0}
-
-    steps:
-      - name: Configure checkout line endings
-        shell: pwsh
-        run: git config --global core.autocrlf input
-
-      - uses: actions/checkout@v6
-
-      - name: Set up MSYS2 UCRT64
-        uses: msys2/setup-msys2@v2
+      - name: Download source distribution
+        uses: actions/download-artifact@v6
         with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            make
-            zip
-            unzip
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-binutils
-            mingw-w64-ucrt-x86_64-pdcurses
+          name: release-source-tarball
+          path: release/source
 
-      - name: Build single-EXE Windows distribution
-        run: |
-          set -eu
-          make check-tools
-          make dist.win
-          test -s rogue_hybrid_edition_108_win.zip
-          unzip -tq rogue_hybrid_edition_108_win.zip
+      - name: Download Windows distribution ZIP
+        uses: actions/download-artifact@v6
+        with:
+          name: release-windows-zip
+          path: release/windows
 
-      # upload-artifact creates a ZIP of its own. Upload the extracted
-      # release folder (NOT the output of make dist.win) to avoid nested ZIPs.
-      - name: Verify and stage Windows release
+      - name: Verify assets for this tag
+        id: assets
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          set -eu
-          mkdir -p dist
-          unzip -q rogue_hybrid_edition_108_win.zip -d dist
-          package='dist/Rogue Hybrid Edition'
-          test -d "$package"
-          for filename in roguehe.exe README_ja.txt README_en.txt \
-                          rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html \
-                          LICENSE.TXT; do
-            test -s "$package/$filename"
-          done
-          test "$(find dist -type f | wc -l)" -eq 8
-          test "$(find "$package" -maxdepth 1 -type f -name '*.exe' | wc -l)" -eq 1
-          test ! -e "$package/roguehe_original.exe"
-          test -z "$(find dist -type f -iname '*.zip' -print -quit)"
-          objdump -p "$package/roguehe.exe" | grep 'DLL Name:'
-          if objdump -p "$package/roguehe.exe" | grep -Ei 'DLL Name: (msys-2\.0|libpdcurses_vt)\.dll'; then
-            echo 'Windows release unexpectedly depends on MSYS2 or PDCurses DLL' >&2
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]{3}$ ]] || exit 1
+          number="${TAG#v}"
+          shopt -s nullglob
+          sources=(release/source/*.tar.gz)
+          windows=(release/windows/*.zip)
+          (( ${#sources[@]} == 1 && ${#windows[@]} == 1 )) || {
+            echo 'Expected exactly one source tar.gz and one Windows ZIP.' >&2; exit 1;
+          }
+          [[ "$(basename "${sources[0]}")" == "rogue_hybrid_edition-${number}.tar.gz" ]] || exit 1
+          [[ "$(basename "${windows[0]}")" == "roguehe-windows-${number}.zip" ]] || exit 1
+          tar -tzf "${sources[0]}" > /dev/null
+          python3 - "${windows[0]}" <<'PYZIP'
+          from pathlib import Path
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              if z.testzip() is not None:
+                  raise SystemExit('Windows ZIP has a corrupt member')
+              entries = {n for n in z.namelist() if not n.endswith('/')}
+              expected = {f'Rogue Hybrid Edition/{name}' for name in (
+                  'roguehe.exe', 'README_ja.txt', 'README_en.txt',
+                  'rogue_ja.txt', 'rogue_en.txt', 'rogue_ja.html',
+                  'rogue_en.html', 'LICENSE.TXT')}
+              if entries != expected:
+                  raise SystemExit(f'Unexpected Windows ZIP contents: {sorted(entries ^ expected)}')
+              if any(z.getinfo(n).file_size == 0 for n in expected):
+                  raise SystemExit('Windows ZIP contains an empty required file')
+          PYZIP
+          echo "source_file=${sources[0]}" >> "$GITHUB_OUTPUT"
+          echo "windows_file=${windows[0]}" >> "$GITHUB_OUTPUT"
+          echo "release_number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Homebrew Formula from the uploaded source
+        env:
+          TAG: ${{ github.ref_name }}
+          SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-homebrew-formula.py --tag "$TAG" \
+            --source "$SOURCE_FILE" --output-dir homebrew-formulas
+          ruby -c homebrew-formulas/roguehe.rb
+
+      - name: Check that the Release does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; no changes were made." >&2
             exit 1
           fi
 
-      - name: Upload Windows distribution without nested ZIP
-        uses: actions/upload-artifact@v6
+      - name: Create draft Release with Windows ZIP and source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
+          WINDOWS_FILE: ${{ steps.assets.outputs.windows_file }}
+          NUMBER: ${{ steps.assets.outputs.release_number }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$SOURCE_FILE" "$WINDOWS_FILE" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Rogue Hybrid Edition 108 (release $NUMBER)" \
+            --notes "Rogue Hybrid Edition 108, release $NUMBER: source and Windows distribution."
+
+      - uses: actions/upload-artifact@v6
         with:
-          name: roguehe-windows-ucrt64
-          path: dist/
+          name: homebrew-formula-${{ github.ref_name }}
+          path: homebrew-formulas/
           if-no-files-found: error
+
+      - name: SHA-256 values and instructions
+        env:
+          SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
+          WINDOWS_FILE: ${{ steps.assets.outputs.windows_file }}
+        run: |
+          set -euo pipefail
+          {
+            echo '### Draft Release created'
+            echo ''
+            echo 'The source archive and original Windows ZIP are attached to the draft.'
+            echo 'Homebrew Formula: download it from the Artifacts of this run.'
+            echo 'Publish the draft Release before updating homebrew-game.'
+            echo ''
+            echo '```text'
+            sha256sum "$SOURCE_FILE" "$WINDOWS_FILE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,187 @@
+name: Build Rogue Hybrid Edition 108 (shared jobs)
+
+on:
+  workflow_call:
+    inputs:
+      target_sha:
+        description: Exact commit SHA to build; empty uses the triggering commit
+        type: string
+        required: false
+        default: ''
+      release_number:
+        description: Three-digit release number; empty for ordinary CI
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: ubuntu-24.04-arm, name: linux-arm64 }
+          - { os: macos-15-intel, name: macos-intel }
+          - { os: macos-15, name: macos-arm64 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libncurses-dev
+
+      - name: Build Rogue Hybrid Edition
+        run: |
+          set -eu
+          make PROGRAM=roguehe SAVEFILE=roguehe.save SCOREFILE=roguehe.scr
+          test -x roguehe
+          mkdir -p dist
+          cp roguehe LICENSE.TXT README_ja.txt README_en.txt dist/
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: roguehe-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows UCRT64 distribution
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Configure checkout line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: Set up MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            zip
+            unzip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-pdcurses
+
+      - name: Build Windows distribution (one EXE)
+        run: |
+          set -euo pipefail
+          make check-tools
+          make dist.win
+          test -s rogue_hybrid_edition_108_win.zip
+          unzip -tq rogue_hybrid_edition_108_win.zip
+          objdump -p roguehe.exe | grep 'DLL Name:'
+          if objdump -p roguehe.exe | grep -Ei 'DLL Name: (msys-2\.0|libpdcurses_vt)\.dll'; then
+            echo 'Windows release unexpectedly depends on MSYS2/PDCurses DLL.' >&2
+            exit 1
+          fi
+
+      - name: Verify archive contents and stage single-unzip artifact
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          unzip -q rogue_hybrid_edition_108_win.zip -d dist
+          package='dist/Rogue Hybrid Edition'
+          for name in roguehe.exe README_ja.txt README_en.txt \
+                      rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html LICENSE.TXT; do
+            test -s "$package/$name"
+          done
+          test "$(find dist -type f | wc -l)" -eq 8
+          test "$(find "$package" -maxdepth 1 -name '*.exe' -type f | wc -l)" -eq 1
+          test -z "$(find dist -type f -iname '*.zip' -print -quit)"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: roguehe-windows-ucrt64
+          path: dist/
+          if-no-files-found: error
+
+      # Unlike the ordinary Actions artifact, the draft Release receives the
+      # unmodified make dist.win ZIP as a file (no ZIP-inside-ZIP).
+      - name: Stage unmodified Windows ZIP for draft Release
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+        env:
+          REQUESTED_RELEASE: ${{ inputs.release_number }}
+        run: |
+          set -euo pipefail
+          number="$REQUESTED_RELEASE"
+          if [[ -z "$number" ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3}$ ]] || exit 1
+            number="${GITHUB_REF_NAME#v}"
+          fi
+          [[ "$number" =~ ^[0-9]{3}$ ]] || exit 1
+          mkdir -p release-zip
+          cp rogue_hybrid_edition_108_win.zip "release-zip/roguehe-windows-${number}.zip"
+          test -s "release-zip/roguehe-windows-${number}.zip"
+
+      - uses: actions/upload-artifact@v6
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+        with:
+          name: release-windows-zip
+          path: release-zip/
+          if-no-files-found: error
+          compression-level: 0
+
+  source:
+    name: Package release source archive
+    if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: Create source archive for this release tag
+        env:
+          REQUESTED_RELEASE: ${{ inputs.release_number }}
+        run: |
+          set -euo pipefail
+          number="$REQUESTED_RELEASE"
+          if [[ -z "$number" ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3}$ ]] || exit 1
+            number="${GITHUB_REF_NAME#v}"
+          fi
+          [[ "$number" =~ ^[0-9]{3}$ ]] || exit 1
+          make dist.src
+          test -s rogue_hybrid_edition_108-src.tar.gz
+          mkdir -p release-source
+          cp rogue_hybrid_edition_108-src.tar.gz "release-source/rogue_hybrid_edition-${number}.tar.gz"
+          file="release-source/rogue_hybrid_edition-${number}.tar.gz"
+          contents=$(tar -tzf "$file")
+          for item in Makefile.win \
+                      .github/workflows/build.yml \
+                      .github/workflows/build-core.yml \
+                      .github/workflows/prepare-release.yml \
+                      scripts/generate-homebrew-formula.py \
+                      homebrew/templates/roguehe.rb.in; do
+            grep -Fq "/$item" <<< "$contents" || {
+              echo "Source archive missing $item" >&2; exit 1;
+            }
+          done
+          sha256sum "$file"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-source-tarball
+          path: release-source/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0

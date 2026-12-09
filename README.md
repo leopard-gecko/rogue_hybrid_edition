@@ -54,3 +54,9 @@ macOS/Linuxでは基本的に `make`、WindowsではMSYS2 UCRT64を使用しま�
 元のRogue、第三者のコード、Rogue 5.4.5pから受け継いだ機能、JEC/Hybridの追加・変更部分については [LICENSE.TXT](LICENSE.TXT) をご覧ください。元のライセンス条項は維持しています。
 
 *See [LICENSE.TXT](LICENSE.TXT) for the original Rogue and third-party notices, acknowledgments of Rogue 5.4.5p, and the terms for JEC/Hybrid contributions. Existing license terms are preserved.*
+
+## リリース準備 / Preparing releases
+
+GitHub Actionsの **Prepare release** から、新しいタグを指定してソースとWindows配布ZIPを作成できます。詳しい操作、既存タグを保護するテストモード、Homebrew Formulaの取り扱いは [RELEASING.md](RELEASING.md) をご覧ください。
+
+*Use the **Prepare release** GitHub Actions workflow to build source and Windows archives for a new tag. See [RELEASING.md](RELEASING.md) for browser-only steps, test mode, and Homebrew Formula generation.*

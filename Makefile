@@ -163,8 +163,10 @@ WINDOWS_SOURCES = windows/rogue_console_bootstrap.c windows/rogue_unicode.c \
 WINDOWS_HEADERS = windows/rogue_console_bootstrap.h windows/rogue_unicode.h \
                   windows/rogue_launch.h windows/rogue_display.h \
                   windows/rogue_palette.h windows/rogue_files.h
-MISC     = LICENSE.TXT Makefile.win WINDOWS.md \
+MISC     = LICENSE.TXT Makefile.win WINDOWS.md RELEASING.md \
            .github/workflows/build.yml \
+           .github/workflows/build-core.yml .github/workflows/prepare-release.yml \
+           scripts/generate-homebrew-formula.py homebrew/templates/roguehe.rb.in \
            windows/README_ja.txt windows/README_en.txt \
            $(WINDOWS_SOURCES) $(WINDOWS_HEADERS)
 .PHONY: all japanese english original master wizard clean distclean stddocs dist dist.src install uninstall reinstall
