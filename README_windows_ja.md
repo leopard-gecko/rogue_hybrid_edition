@@ -1,10 +1,10 @@
-# Rogue Hybrid Edition 108 — Windows版
+# Rogue Hybrid Edition — Windows版
 
 Windows 10 / 11（64ビット）向けのRogue Hybrid Editionです。**配布版の実行ファイルは `roguehe.exe` です。**
 
 ## 配布ZIPから起動する
 
-`rogue_hybrid_edition_108_win.zip` を展開すると、`Rogue Hybrid Edition` フォルダーができます。その中の `roguehe.exe` をダブルクリックしてください。通常は日本語・英語をOSの設定に応じて選択します。
+`rogue_hybrid_edition_win.zip` を展開すると、`Rogue Hybrid Edition` フォルダーができます。その中の `roguehe.exe` をダブルクリックしてください。通常は日本語・英語をOSの設定に応じて選択します。
 
 Windows Terminal / ConsoleHostでの直接起動では80×24文字へ調整する処理が働きます。既に開いているターミナルから起動した場合は、端末サイズを変更しません。
 

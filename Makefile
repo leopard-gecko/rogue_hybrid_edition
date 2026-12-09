@@ -36,7 +36,7 @@ else ifeq ($(ROGUE_BUILD),unix)
 # Override variables on the make command line when local adjustments are needed.
 ###############################################################################
 
-DISTNAME = rogue_hybrid_edition_108
+DISTNAME = rogue_hybrid_edition
 PROG ?=
 
 -include config.mk

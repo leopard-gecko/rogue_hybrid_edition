@@ -1,4 +1,4 @@
-Rogue Hybrid Edition 108 — Windows Edition
+Rogue Hybrid Edition — Windows Edition
 ===========================================
 
 Rogue is a classic text-based dungeon exploration RPG. Rogue Hybrid Edition

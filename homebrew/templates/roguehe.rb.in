@@ -3,7 +3,8 @@ class Roguehe < Formula
   homepage "https://github.com/leopard-gecko/rogue_hybrid_edition"
   url "@SOURCE_URL@"
   version "@VERSION@"
-@REVISION_LINE@  sha256 "@SHA256@"
+  version_scheme 1
+  sha256 "@SHA256@"
 
   def install
     args = %W[

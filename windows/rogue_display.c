@@ -1,4 +1,4 @@
-/* Windows presentation backend for Hybrid Edition 108.
+/* Windows presentation backend for Hybrid Edition.
  * Derived from the tested Rogue 5.4.5 JEC VT cursor/palette design.
  * Win32 code is kept out of the macOS/Linux paths. */
 #define WIN32_LEAN_AND_MEAN

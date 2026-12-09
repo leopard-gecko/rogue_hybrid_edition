@@ -1,4 +1,4 @@
-name: Build Rogue Hybrid Edition 108 (shared jobs)
+name: Build Rogue Hybrid Edition (shared jobs)
 
 on:
   workflow_call:
@@ -87,8 +87,8 @@ jobs:
           set -euo pipefail
           make check-tools
           make dist.win
-          test -s rogue_hybrid_edition_108_win.zip
-          unzip -tq rogue_hybrid_edition_108_win.zip
+          test -s rogue_hybrid_edition_win.zip
+          unzip -tq rogue_hybrid_edition_win.zip
           objdump -p roguehe.exe | grep 'DLL Name:'
           if objdump -p roguehe.exe | grep -Ei 'DLL Name: (msys-2\.0|libpdcurses_vt)\.dll'; then
             echo 'Windows release unexpectedly depends on MSYS2/PDCurses DLL.' >&2
@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          unzip -q rogue_hybrid_edition_108_win.zip -d dist
+          unzip -q rogue_hybrid_edition_win.zip -d dist
           package='dist/Rogue Hybrid Edition'
           for name in roguehe.exe README_ja.txt README_en.txt \
                       rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html LICENSE.TXT; do
@@ -117,21 +117,13 @@ jobs:
 
       # Unlike the ordinary Actions artifact, the draft Release receives the
       # unmodified make dist.win ZIP as a file (no ZIP-inside-ZIP).
-      - name: Stage unmodified Windows ZIP for draft Release
+      - name: Stage original Windows ZIP for draft Release
         if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
-        env:
-          REQUESTED_RELEASE: ${{ inputs.release_number }}
         run: |
           set -euo pipefail
-          number="$REQUESTED_RELEASE"
-          if [[ -z "$number" ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3}$ ]] || exit 1
-            number="${GITHUB_REF_NAME#v}"
-          fi
-          [[ "$number" =~ ^[0-9]{3}$ ]] || exit 1
+          test -s rogue_hybrid_edition_win.zip
           mkdir -p release-zip
-          cp rogue_hybrid_edition_108_win.zip "release-zip/roguehe-windows-${number}.zip"
-          test -s "release-zip/roguehe-windows-${number}.zip"
+          cp rogue_hybrid_edition_win.zip release-zip/
 
       - uses: actions/upload-artifact@v6
         if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
@@ -150,22 +142,12 @@ jobs:
         with:
           ref: ${{ inputs.target_sha || github.sha }}
 
-      - name: Create source archive for this release tag
-        env:
-          REQUESTED_RELEASE: ${{ inputs.release_number }}
+      - name: Create fixed-name source archive
         run: |
           set -euo pipefail
-          number="$REQUESTED_RELEASE"
-          if [[ -z "$number" ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{3}$ ]] || exit 1
-            number="${GITHUB_REF_NAME#v}"
-          fi
-          [[ "$number" =~ ^[0-9]{3}$ ]] || exit 1
           make dist.src
-          test -s rogue_hybrid_edition_108-src.tar.gz
-          mkdir -p release-source
-          cp rogue_hybrid_edition_108-src.tar.gz "release-source/rogue_hybrid_edition-${number}.tar.gz"
-          file="release-source/rogue_hybrid_edition-${number}.tar.gz"
+          file=rogue_hybrid_edition-src.tar.gz
+          test -s "$file"
           contents=$(tar -tzf "$file")
           for item in Makefile.win \
                       .github/workflows/build.yml \
@@ -177,6 +159,8 @@ jobs:
               echo "Source archive missing $item" >&2; exit 1;
             }
           done
+          mkdir -p release-source
+          cp "$file" release-source/
           sha256sum "$file"
 
       - uses: actions/upload-artifact@v6

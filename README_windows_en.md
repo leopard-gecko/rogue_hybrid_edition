@@ -1,10 +1,10 @@
-# Rogue Hybrid Edition 108 — Windows
+# Rogue Hybrid Edition — Windows
 
 Rogue Hybrid Edition for 64-bit Windows 10 / 11. **The binary distribution contains `roguehe.exe`.**
 
 ## Launch from the binary ZIP
 
-Extract `rogue_hybrid_edition_108_win.zip`. The archive contains one `Rogue Hybrid Edition` folder. Double-click `roguehe.exe` to play. The initial display language follows the system locale by default.
+Extract `rogue_hybrid_edition_win.zip`. The archive contains one `Rogue Hybrid Edition` folder. Double-click `roguehe.exe` to play. The initial display language follows the system locale by default.
 
 Direct launches through Windows Terminal / ConsoleHost request an 80×24 character viewport. Starting the game from an existing shell does not resize that shell.
 

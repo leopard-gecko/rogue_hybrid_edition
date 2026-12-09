@@ -1,6 +1,6 @@
 # Common build jobs are shared with Prepare release so the published assets
 # are built from the exact commit selected and tested in that workflow.
-name: Build Rogue Hybrid Edition 108
+name: Build Rogue Hybrid Edition
 
 on:
   push:
@@ -63,8 +63,8 @@ jobs:
           (( ${#sources[@]} == 1 && ${#windows[@]} == 1 )) || {
             echo 'Expected exactly one source tar.gz and one Windows ZIP.' >&2; exit 1;
           }
-          [[ "$(basename "${sources[0]}")" == "rogue_hybrid_edition-${number}.tar.gz" ]] || exit 1
-          [[ "$(basename "${windows[0]}")" == "roguehe-windows-${number}.zip" ]] || exit 1
+          [[ "$(basename "${sources[0]}")" == "rogue_hybrid_edition-src.tar.gz" ]] || exit 1
+          [[ "$(basename "${windows[0]}")" == "rogue_hybrid_edition_win.zip" ]] || exit 1
           tar -tzf "${sources[0]}" > /dev/null
           python3 - "${windows[0]}" <<'PYZIP'
           from pathlib import Path
@@ -118,8 +118,8 @@ jobs:
           set -euo pipefail
           gh release create "$TAG" "$SOURCE_FILE" "$WINDOWS_FILE" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "Rogue Hybrid Edition 108 (release $NUMBER)" \
-            --notes "Rogue Hybrid Edition 108, release $NUMBER: source and Windows distribution."
+            --title "Rogue Hybrid Edition $TAG" \
+            --notes "Rogue Hybrid Edition $TAG: source and Windows distribution."
 
       - uses: actions/upload-artifact@v6
         with:

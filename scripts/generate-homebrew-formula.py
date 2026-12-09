@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate roguehe.rb from the EXACT source archive produced by this run.
 
-The numbered GitHub Release is separate from Rogue Hybrid Edition's in-game
-version 108. Keep the Homebrew revision monotonic while that version stays 108.
+The game identifies itself as "Hybrid Edition" without a numeric version.
+Release tags drive Homebrew versions independently of the game name.
+version_scheme 1 allows Homebrew to upgrade from the earlier version scheme.
 """
 import argparse
 import hashlib
@@ -10,7 +11,6 @@ from pathlib import Path
 import re
 
 REPO = 'leopard-gecko/rogue_hybrid_edition'
-GAME_VERSION = '108'
 TEMPLATE = Path(__file__).resolve().parent.parent / 'homebrew/templates/roguehe.rb.in'
 
 
@@ -24,8 +24,7 @@ def main():
 
     if not re.fullmatch(r'v[0-9]{3}', args.tag, flags=re.ASCII) or args.tag == 'v000':
         parser.error('tag must be v followed by exactly three digits, from v001')
-    number = int(args.tag[1:])
-    expected = f'rogue_hybrid_edition-{args.tag[1:]}.tar.gz'
+    expected = 'rogue_hybrid_edition-src.tar.gz'
     if args.source.name != expected:
         parser.error(f'source must be named {expected}')
     if not args.source.is_file() or args.source.stat().st_size == 0:
@@ -33,13 +32,12 @@ def main():
 
     digest = hashlib.sha256(args.source.read_bytes()).hexdigest()
     url = f'https://github.com/{REPO}/releases/download/{args.tag}/{expected}'
-    # v001 was the initial 108 Formula, v002 used revision 1, etc.
-    revision = f'  revision {number - 1}\n' if number > 1 else ''
+    # Keep the three-digit release tag visible in the Homebrew version.
+    version = f'0.{args.tag[1:]}'
     template = TEMPLATE.read_text(encoding='utf-8')
     values = {
         '@SOURCE_URL@': url,
-        '@VERSION@': GAME_VERSION,
-        '@REVISION_LINE@': revision,
+        '@VERSION@': version,
         '@SHA256@': digest,
     }
     for key, value in values.items():

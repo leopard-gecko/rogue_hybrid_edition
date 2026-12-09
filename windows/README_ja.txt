@@ -1,4 +1,4 @@
-Rogue Hybrid Edition 108 — Windows版
+Rogue Hybrid Edition — Windows版
 ======================================
 
 Rogueは、文字や記号で描かれた迷宮を探索するコンピューターRPGです。

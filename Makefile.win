@@ -1,4 +1,4 @@
-# Rogue Hybrid Edition 108 — MSYS2 UCRT64 / PDCursesMod VT build
+# Rogue Hybrid Edition — MSYS2 UCRT64 / PDCursesMod VT build
 # Run in the MSYS2 UCRT64 shell, using `make` (the top-level Makefile
 # automatically includes this file) or `make -f Makefile.win`.
 # Required: pacman -S --needed make mingw-w64-ucrt-x86_64-gcc \
@@ -123,7 +123,7 @@ WIN_DIST_PROGRAM = $(if $(filter command line,$(origin PROGRAM)),$(PROGRAM),$(if
 WIN_DIST_SAVEFILE = $(WIN_DIST_PROGRAM).save
 WIN_DIST_SCOREFILE = $(WIN_DIST_PROGRAM).scr
 WIN_DIST_DIR := Rogue Hybrid Edition
-WIN_DIST_ZIP = $(if $(filter roguehe,$(WIN_DIST_PROGRAM)),rogue_hybrid_edition_108_win.zip,$(WIN_DIST_PROGRAM)_win.zip)
+WIN_DIST_ZIP = $(if $(filter roguehe,$(WIN_DIST_PROGRAM)),rogue_hybrid_edition_win.zip,$(WIN_DIST_PROGRAM)_win.zip)
 
 dist.win:
 	@case '$(WIN_DIST_PROGRAM)' in \

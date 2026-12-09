@@ -1,4 +1,4 @@
-# Rogue Hybrid Edition 108 — Windows版のビルドと配布
+# Rogue Hybrid Edition — Windows版のビルドと配布
 
 ## 実装範囲
 
@@ -9,8 +9,6 @@
 - Windows Terminal / ConsoleHost / UCRT64(mintty)のスコア表示。
 - セーブファイルがない状態の `-r` は、エラー表示後に正常な後始末で終了。
 - 怪物ルール `monster=54`, `monster=148`, `monster=52` を保存・再開時も維持。
-
-ゲームルール、セーブ形式、配布番号108は変更していません。
 
 ## 開発環境とビルド
 
@@ -34,7 +32,7 @@ make clean && make
 make dist.win
 ```
 
-`rogue_hybrid_edition_108_win.zip` を作成します。展開すると
+`rogue_hybrid_edition_win.zip` を作成します。展開すると
 `Rogue Hybrid Edition` フォルダが1つでき、その中に次を収めます。
 
 - `roguehe.exe`: Rogue Hybrid Edition（起動言語は自動判定）
@@ -64,7 +62,7 @@ EXE名・保存名・スコア名・ZIP名を変更できます。配布用で�
 **丸ごと置換**します。設定済みの `name=` などを維持する場合は、連結または
 新しい値への明示が必要です。
 
-## GitHub Actions（第7段階）
+## GitHub Actions
 
 `.github/workflows/build.yml` に自動ビルドを設定しています。
 `main` へのpush、pull request、およびActions画面からの手動実行で起動します。
@@ -72,7 +70,7 @@ EXE名・保存名・スコア名・ZIP名を変更できます。配布用で�
 - Linux x64 / arm64（Ubuntu 24.04）、macOS Intel / Apple Silicon：
   `roguehe` を1本ビルドし、実行ファイルと日英README、LICENSEをArtifact化します。
 - Windows（windows-2025、MSYS2 UCRT64 / PDCursesMod VT）：
-  `make dist.win` で `rogue_hybrid_edition_108_win.zip` を1個作成します。
+  `make dist.win` で `rogue_hybrid_edition_win.zip` を1個作成します。
   そのZIPを展開した `Rogue Hybrid Edition` フォルダをArtifactとして保存します。
   `roguehe.exe` を1本収録します.
 
